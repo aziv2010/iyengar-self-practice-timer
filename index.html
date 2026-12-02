@@ -63,7 +63,8 @@ h1{font-family:Georgia,"Times New Roman",serif;font-size:34px;margin:4px 0}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:560px){.grid2{grid-template-columns:1fr}}
 label{display:block;color:var(--muted);font-size:12px;margin:8px 0 5px}
-input,select,textarea{width:100%;background:#171c24;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:10px 11px}\ntextarea{resize:vertical;min-height:190px;line-height:1.45}
+input,select,textarea{width:100%;background:#171c24;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:10px 11px}
+textarea{resize:vertical;min-height:190px;line-height:1.45}
 input[type="range"]{padding:4px 0}
 .row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .row>*{flex:1}
@@ -100,7 +101,11 @@ input[type="range"]{padding:4px 0}
 }
 .help{font-size:12px;color:var(--muted);line-height:1.45}
 .volText{font-size:12px;color:var(--muted);min-width:44px;text-align:right}
-.warning{font-size:12px;color:#edc57e;background:#2a251d;border:1px solid #54452d;padding:10px 12px;border-radius:12px}\n.sequenceStatus{margin-top:10px;white-space:pre-wrap}\n.sequenceStatus.ok{color:var(--ok)}\n.sequenceStatus.error{color:#ef9b9b}\n.sequenceResolve{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#1b2029;color:var(--text)}
+.warning{font-size:12px;color:#edc57e;background:#2a251d;border:1px solid #54452d;padding:10px 12px;border-radius:12px}
+.sequenceStatus{margin-top:10px;white-space:pre-wrap}
+.sequenceStatus.ok{color:var(--ok)}
+.sequenceStatus.error{color:#ef9b9b}
+.sequenceResolve{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#1b2029;color:var(--text)}
 .sequenceResolve strong{display:block;margin-bottom:6px}
 .sequenceResolve .help{margin:5px 0}
 .sequenceResolve select,.sequenceResolve input{margin-top:6px}
