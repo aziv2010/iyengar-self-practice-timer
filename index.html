@@ -204,6 +204,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <h1>Sequence timer</h1>
     <div class="setupIntro">
       <p class="subtitle">Build your practice in Flow. Keep app behavior and audio in Settings.</p>
+      <div class="updateNote">Build: <span id="buildTextHeader"></span></div>
     </div>
     <div class="setupTabs" role="tablist" aria-label="Setup sections">
       <button id="flowTabBtn" class="setupTab active" type="button" role="tab" aria-selected="true">Flow</button>
@@ -1594,7 +1595,11 @@ $("exportFlowBtn")?.addEventListener("click",exportSequenceAsText);
 $("editFlowTextBtn")?.addEventListener("click",()=>{
   $("textSequenceCard")?.classList.remove("hidden");
   $("sequenceEditorCard")?.classList.add("hidden");
+  $("sequenceTextInput").value=sequenceToText();
+  sequenceLineResolutions.clear();
+  validateSequenceText();
   $("textSequenceCard")?.scrollIntoView({behavior:"smooth",block:"start"});
+  $("sequenceTextInput")?.focus({preventScroll:true});
 });
 $("addFromLibraryBtn")?.addEventListener("click",()=>{
   $("sequenceEditorCard")?.classList.add("hidden");
@@ -1747,6 +1752,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 }
 
 $("buildText").textContent=APP_BUILD;
+$("buildTextHeader").textContent=APP_BUILD;
 syncControls(); renderPoses(); renderLibrary(); loadVoices(); setSetupTab("flow");
 })();
 </script>
