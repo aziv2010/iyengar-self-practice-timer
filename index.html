@@ -148,6 +148,42 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .flowEditActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .flowSectionTitle{font-size:14px;letter-spacing:.11em;text-transform:uppercase;color:var(--accent2);margin:22px 0 8px}
 @media(max-width:560px){.flowActions,.flowEditActions{grid-template-columns:1fr 1fr}}
+
+/* Part B compact Flow layout */
+html{scroll-padding-top:72px;scroll-padding-bottom:100px}
+#setupView{padding-bottom:110px}
+input[type="number"]{min-height:44px}
+.flowTop .accentBtn{min-height:52px;font-size:16px}
+.flowSummary{margin:12px 0 8px}
+.flowFileName{max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.flowActions{margin:8px 0 12px}
+.poseRow{background:var(--panel2);border:1px solid var(--line);border-radius:14px;margin:7px 0;overflow:hidden;padding:0}
+.poseRow.open{border-color:var(--accent)}
+.poseSummary{display:grid;grid-template-columns:34px 1fr 22px;align-items:center;gap:6px;width:100%;min-height:54px;padding:8px 12px 8px 8px;background:transparent;border:0;color:var(--text);text-align:left}
+.poseSummaryName{display:block;font-family:Georgia,"Times New Roman",serif;font-size:17px;line-height:1.2}
+.poseSummaryMeta{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.poseChevron{color:var(--muted);text-align:center}
+.poseBody{padding:6px 12px 14px;border-top:1px solid var(--line)}
+.poseBody .poseNameInput{font-family:Georgia,"Times New Roman",serif;font-size:18px}
+.poseFields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.poseFields .sidesField{grid-column:1/-1}
+.sidesToggle{display:flex;align-items:center;gap:10px;margin:0;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:11px;background:#171c24;color:var(--text);font-size:14px}
+.sidesToggle input{width:20px;height:20px;flex:0 0 20px}
+.poseActions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.poseActions button{min-height:44px;border:1px solid var(--line);background:#171c24;color:var(--text);border-radius:10px;padding:6px}
+.poseActions .danger{color:var(--danger);border-color:rgba(213,109,109,.5)}
+.savedNote{min-height:18px;font-size:12px;color:var(--ok);text-align:right}
+.presetsCard summary,.helpDetails summary{cursor:pointer;color:var(--accent2);font-weight:800;font-size:14px;letter-spacing:.06em}
+.presetsCard .row{margin-top:10px}
+.sheet{width:min(100vw,760px);max-width:100vw;height:88vh;max-height:92vh;margin:auto auto 0;padding:0;border:1px solid var(--line);border-radius:18px 18px 0 0;background:var(--panel);color:var(--text);overflow:hidden}
+.sheet[open]{display:flex;flex-direction:column}
+.sheet::backdrop{background:rgba(0,0,0,.6)}
+.sheetHead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 8px}
+.sheetHead h2{margin:0;font-size:14px;letter-spacing:.11em;text-transform:uppercase;color:var(--accent2)}
+.sheetTools{padding:0 16px}
+.sheetTools input{margin:6px 0 8px}
+.sheetBody{flex:1;overflow:auto;padding:0 16px 24px}
+@media(max-width:560px){.poseActions{grid-template-columns:1fr 1fr}}
 .footerButtons{position:sticky;bottom:8px;display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px;padding:8px;background:rgba(22,26,34,.92);backdrop-filter:blur(8px);border-radius:16px}
 </style>
 </head>
@@ -210,10 +246,18 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <button id="flowTabBtn" class="setupTab active" type="button" role="tab" aria-selected="true">Flow</button>
       <button id="settingsTabBtn" class="setupTab" type="button" role="tab" aria-selected="false">Settings</button>
     </div>
-    <div id="flowSummary" class="flowSummary flowOnly"><span><strong id="flowPoseCount">0 poses</strong> in the current flow</span><span>FLOW</span></div>
-    <div class="flowOnly flowActions">
-      <button id="loadFlowBtn" class="smallBtn" type="button">Load flow</button>
-      <button id="exportFlowBtn" class="smallBtn" type="button">Export flow</button>
+    <!-- ===== FLOW TAB ===== -->
+    <div class="flowOnly flowTop">
+      <button id="loadFlowBtn" class="accentBtn full" type="button">Load flow from file</button>
+      <input id="sequenceTextFile" type="file" accept=".txt,.md,text/plain,text/markdown" class="hidden">
+      <div id="flowSummary" class="flowSummary">
+        <span><strong id="flowPoseCount">0 poses</strong><span id="flowTotalTime"></span></span>
+        <span id="flowFileName" class="flowFileName"></span>
+      </div>
+      <div class="flowActions">
+        <button id="editFlowTextBtn" class="smallBtn" type="button">Edit as text</button>
+        <button id="exportFlowBtn" class="smallBtn" type="button">Export flow</button>
+      </div>
     </div>
 
     <div class="card settingsOnly hidden">
@@ -273,40 +317,25 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <p class="help"><strong>Android voice note:</strong> some phones — including some Samsung/Chrome combinations — show several voice names here but route all of them through the same installed text-to-speech engine. If every choice sounds identical, that is a browser/Android limitation rather than a timer setting. The editable “Say” spelling is therefore still used for Sanskrit pronunciation. A later version can support recorded human pose-name audio.</p>
     </div>
 
-    <div class="flowSequence flowOnly">
-      <h2>Current sequence</h2>
-      <div id="flowSequenceList" class="flowSequenceList"></div>
-      <div class="flowEditActions">
-        <button id="editFlowTextBtn" class="smallBtn" type="button">Edit as text</button>
-        <button id="addFromLibraryBtn" class="smallBtn" type="button">+ Add from library</button>
-      </div>
-    </div>
-
-    <div class="card flowOnly hidden" id="sequenceEditorCard">
-      <h2>Edit sequence details</h2>
+    <div class="flowOnly flowSequence">
+      <h2>Sequence</h2>
+      <div id="emptyFlowHint" class="help hidden">No poses yet. Load a flow file, add poses from the library, or choose a preset below.</div>
       <div id="poseList"></div>
-      <button id="addPoseBtn" class="smallBtn" type="button">+ Add pose</button>
-      <p class="help">For each pose you can set hold time, repetitions, and whether it runs on right + left sides. The single “Delay after pose name” setting controls the preparation countdown before each hold. “Say” is the phonetic text spoken aloud. Reorder with ↑ / ↓.</p>
+      <div class="flowEditActions">
+        <button id="addFromLibraryBtn" class="smallBtn" type="button">+ Add from library</button>
+        <button id="addPoseBtn" class="smallBtn" type="button">+ Blank pose</button>
+      </div>
     </div>
 
-    <div class="card flowOnly hidden" id="textSequenceCard">
-      <h2>Edit as text</h2>
-      <p class="help">Create a flow in any text editor, then paste it here or load a .txt/.md file. Known poses are matched to the Level 1 library and inherit their saved <strong>Say</strong>, side behavior, and defaults. Any line that does not match the library is still loaded as a temporary custom sequence pose exactly as written; it is <strong>not</strong> added to the library. Known library pose names and reusable Sanskrit words found inside a custom line are replaced with their saved <strong>Say</strong> pronunciation for speech. <code>hold=</code>, <code>reps=</code>, <code>note=</code>, and optional <code>say=</code> can override or add details. Export always includes <code>say=</code> so pronunciation edits travel with the flow file.</p>
-      <div class="row hidden">
-        <button id="loadSequenceTextBtn" class="smallBtn" type="button">Load text file</button>
-        <button id="exportSequenceTextBtn" class="smallBtn" type="button">Export flow</button>
-      </div>
-      <input id="sequenceTextFile" type="file" accept=".txt,.md,text/plain,text/markdown" class="hidden">
-      <label for="sequenceTextInput">Sequence text</label>
-      <textarea id="sequenceTextInput" spellcheck="false" placeholder="# Iyengar Flow v1&#10;&#10;Tadasana&#10;Utthita Trikonasana | hold=40&#10;Virabhadrasana II | hold=30 | reps=2&#10;Savasana | hold=300"></textarea>
-      <p class="help">Format: <code>Pose Name | hold=SECONDS | reps=NUMBER | say=TEXT | note=TEXT</code>. Options are optional. Notes such as <code>Virasana (with support if needed)</code> are preserved without being spoken. Blank lines and lines beginning with <code>#</code> are ignored.</p>
+    <details class="flowOnly card presetsCard">
+      <summary>Presets</summary>
+      <p class="help">Replaces the current sequence.</p>
       <div class="row">
-        <button id="validateSequenceTextBtn" class="smallBtn" type="button">Validate sequence</button>
-        <button id="replaceSequenceTextBtn" class="accentBtn" type="button" disabled>Replace current sequence</button>
+        <button class="smallBtn presetBtn" data-preset="standing" type="button">Standing basics</button>
+        <button class="smallBtn presetBtn" data-preset="forward" type="button">Forward bends</button>
+        <button class="smallBtn presetBtn" data-preset="sample" type="button">Full sample</button>
       </div>
-      <div id="sequenceTextStatus" class="sequenceStatus help">Paste or load a sequence, then validate it.</div>
-      <div id="sequenceResolutionList"></div>
-    </div>
+    </details>
 
     <div class="card settingsOnly hidden">
       <h2>Pronunciation corrections</h2>
@@ -317,23 +346,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
       </div>
       <input id="importPronFile" type="file" accept="application/json,.json" class="hidden">
       <p class="help">Export creates a small backup file so your pronunciation fixes can be restored if browser/app data is ever cleared.</p>
-    </div>
-
-    <div class="flowOnly flowSectionTitle">Library / Presets</div>
-    <div class="card flowOnly" id="libraryCard">
-      <h2>Level 1 pose library</h2>
-      <p id="libraryHelp" class="help">Tap a pose to append it to your current sequence. Family names follow the RIMYI Level 1 syllabus. Timing values are only editable timer defaults, not prescribed RIMYI timings.</p>
-      <div id="libraryInsertStatus" class="warning hidden"></div>
-      <div id="libraryList"></div>
-    </div>
-
-    <div class="card flowOnly">
-      <h2>Presets</h2>
-      <div class="row">
-        <button class="smallBtn presetBtn" data-preset="standing" type="button">Standing basics</button>
-        <button class="smallBtn presetBtn" data-preset="forward" type="button">Forward bends</button>
-        <button class="smallBtn presetBtn" data-preset="sample" type="button">Full sample</button>
-      </div>
     </div>
 
     <div class="card settingsOnly hidden" id="installCard">
@@ -355,6 +367,40 @@ button:disabled{opacity:.45;cursor:not-allowed}
     </div>
   </div>
 </section>
+
+<dialog id="textDialog" class="sheet" aria-labelledby="textTitle">
+  <div class="sheetHead">
+    <h2 id="textTitle">Edit as text</h2>
+    <button id="textCloseBtn" class="smallBtn" type="button">Close</button>
+  </div>
+  <div class="sheetBody">
+    <details class="helpDetails">
+      <summary>Format help</summary>
+      <p class="help">One pose per line: <code>Pose Name | hold=SECONDS | reps=NUMBER | sides=yes/no | say=TEXT | note=TEXT</code>. All options are optional. Known poses are matched to the Level 1 library and inherit their saved Say and side defaults. A line that doesn't match becomes a custom pose for this sequence only. Blank lines and lines starting with <code>#</code> are ignored.</p>
+    </details>
+    <label for="sequenceTextInput">Sequence text</label>
+    <textarea id="sequenceTextInput" spellcheck="false"></textarea>
+    <div class="row">
+      <button id="validateSequenceTextBtn" class="smallBtn" type="button">Check</button>
+      <button id="replaceSequenceTextBtn" class="accentBtn" type="button">Apply to sequence</button>
+    </div>
+    <div id="sequenceTextStatus" class="sequenceStatus help">Edit the text, then press Apply.</div>
+    <div id="sequenceResolutionList"></div>
+  </div>
+</dialog>
+
+<dialog id="libraryDialog" class="sheet" aria-labelledby="libraryTitle">
+  <div class="sheetHead">
+    <h2 id="libraryTitle">Level 1 pose library</h2>
+    <button id="libraryCloseBtn" class="smallBtn" type="button">Done</button>
+  </div>
+  <div class="sheetTools">
+    <input id="librarySearch" type="search" placeholder="Search poses…" aria-label="Search poses" autocomplete="off">
+    <p id="libraryHelp" class="help"></p>
+    <div id="libraryInsertStatus" class="warning hidden"></div>
+  </div>
+  <div class="sheetBody"><div id="libraryList"></div></div>
+</dialog>
 
 <script>
 (() => {
@@ -777,6 +823,7 @@ function replaceSequenceFromText(){
   renderPracticeReady();
   renderLibrary();
   showSequenceTextValidation(result);
+  $("textDialog")?.close();
 }
 function loadSequenceTextFile(file){
   if(!file) return;
@@ -790,7 +837,9 @@ function loadSequenceTextFile(file){
       // "Load flow" is an import action: a valid file immediately becomes
       // the current sequence, including explicit say= pronunciations.
       pendingInsertIndex=null;
+      expandedPose=-1;
       state.poses=result.poses;
+      state.flowName=file.name;
       saveState();
       renderPoses();
       renderPracticeReady();
@@ -799,11 +848,8 @@ function loadSequenceTextFile(file){
       return;
     }
 
-    // Invalid files never replace the current flow. Reveal the text editor
-    // so the validation errors can be reviewed and corrected.
-    $("textSequenceCard")?.classList.remove("hidden");
-    $("sequenceEditorCard")?.classList.add("hidden");
-    $("textSequenceCard")?.scrollIntoView({behavior:"smooth",block:"start"});
+    // Invalid files never replace the current flow. Open the text sheet with errors.
+    $("textDialog").showModal();
   };
   reader.onerror=()=>alert("Could not read this text file.");
   reader.readAsText(file);
@@ -855,6 +901,7 @@ let paused = false;
 let started = false;
 let endWarningBellPlayed = false;
 let pendingInsertIndex = null;
+let expandedPose = -1;
 let stagePlan = [];
 let stageIndex = 0;
 let preStartTimerId = null;
@@ -1128,10 +1175,24 @@ function setSetupTab(tab,{scrollTop=false}={}){
   if(scrollTop) window.scrollTo({top:0,behavior:"smooth"});
 }
 
+function totalSeconds(){
+  const prep=(Number(state.announceDelay ?? 3)||0)+3;
+  return (state.poses||[]).reduce((sum,p)=>{
+    const hold=Math.max(1,Number(p.sec)||1);
+    const reps=Math.max(1,Number(p.reps)||1);
+    return sum+reps*(p.sides?2:1)*(hold+prep);
+  },0);
+}
 function updateFlowSummary(){
   const count=state?.poses?.length||0;
-  const el=$("flowPoseCount");
-  if(el) el.textContent=`${count} pose${count===1?"":"s"}`;
+  const mins=count?Math.max(1,Math.round(totalSeconds()/60)):0;
+  $("flowPoseCount").textContent=`${count} pose${count===1?"":"s"}`;
+  $("flowTotalTime").textContent=count?` · ≈ ${mins} min`:"";
+  $("flowFileName").textContent=state.flowName||"";
+  $("emptyFlowHint").classList.toggle("hidden",count>0);
+  const begin=$("beginBtn");
+  begin.disabled=!count;
+  begin.textContent=count?`Start practice · ${mins} min`:"Start practice";
 }
 
 function syncControls(){
@@ -1143,96 +1204,84 @@ function syncControls(){
   $("announceDelay").value=state.announceDelay ?? 3; $("announceDelayText").textContent=Number(state.announceDelay ?? 3).toFixed(1)+" sec";
   $("endWarningSeconds").value=String(state.endWarningSeconds ?? 5);
 }
-function renderFlowSequence(){
-  const host=$("flowSequenceList");
-  if(!host) return;
-  host.innerHTML="";
-  (state.poses||[]).forEach((p,i)=>{
-    const row=document.createElement("div");
-    row.className="flowSequenceItem";
-    const extras=[];
-    if(p.sides) extras.push("R + L");
-    if((Number(p.reps)||1)>1) extras.push(`${p.reps} reps`);
-    if(Number(p.sec)) extras.push(`${p.sec}s`);
-    row.innerHTML=`<div class="flowSequenceIndex">${i+1}</div><div><div class="flowSequenceName">${escapeAttr(p.name)}</div>${extras.length?`<div class="flowSequenceMeta">${extras.join(" · ")}</div>`:""}</div>`;
-    host.appendChild(row);
-  });
-}
+function renderFlowSequence(){ /* compact editable list is rendered by renderPoses() */ }
 
+function poseMetaText(p){
+  const bits=[`${Math.max(1,Number(p.sec)||30)}s`];
+  if(p.sides) bits.push("R + L");
+  if((Number(p.reps)||1)>1) bits.push(`×${Number(p.reps)}`);
+  if(p.custom) bits.push("custom");
+  return bits.join(" · ");
+}
 function renderPoses(){
   updateFlowSummary();
-  renderFlowSequence();
-  const host=$("poseList"); host.innerHTML="";
-  const addInsertControl=index=>{
-    const wrap=document.createElement("div"); wrap.className="insertControl";
-    const btn=document.createElement("button"); btn.type="button"; btn.className="insertHereBtn"; btn.textContent="+ Insert here";
-    btn.addEventListener("click",()=>{
-      pendingInsertIndex=index;
-      renderLibrary();
-      $("libraryCard")?.scrollIntoView({behavior:"smooth",block:"start"});
-    });
-    wrap.appendChild(btn);
-    host.appendChild(wrap);
-  };
-  addInsertControl(0);
+  const host=$("poseList");
+  host.innerHTML="";
   state.poses.forEach((p,i)=>{
-    const row=document.createElement("div"); row.className="poseRow";
+    const open=i===expandedPose;
+    const row=document.createElement("div");
+    row.className="poseRow"+(open?" open":"");
+    row.dataset.i=String(i);
     row.innerHTML=`
-      <div class="poseHead">
-        <div class="poseIndex">${i+1}</div>
-        <input class="poseNameInput" data-k="name" value="${escapeAttr(p.name)}" aria-label="Pose name">
-        <div class="poseBtns">
-          <button type="button" data-a="up" title="Move up">↑</button>
-          <button type="button" data-a="down" title="Move down">↓</button>
-          <button type="button" data-a="delete" title="Delete">×</button>
+      <button type="button" class="poseSummary" data-a="toggle" aria-expanded="${open}">
+        <span class="poseIndex">${i+1}</span>
+        <span><span class="poseSummaryName">${escapeAttr(p.name)}</span><span class="poseSummaryMeta">${escapeAttr(poseMetaText(p))}</span></span>
+        <span class="poseChevron" aria-hidden="true">${open?"▴":"▾"}</span>
+      </button>`+(open?`
+      <div class="poseBody">
+        <div class="savedNote" aria-live="polite"></div>
+        <label>Pose name</label>
+        <input class="poseNameInput" data-k="name" value="${escapeAttr(p.name)}">
+        <div class="poseFields">
+          <div><label>Hold (seconds)</label><input data-k="sec" type="number" inputmode="numeric" min="1" max="3600" value="${Math.max(1,Number(p.sec)||30)}"></div>
+          <div><label>Repeats</label><input data-k="reps" type="number" inputmode="numeric" min="1" max="20" value="${Math.max(1,Number(p.reps)||1)}"></div>
+          <div class="sidesField"><label class="sidesToggle"><input data-k="sides" type="checkbox" ${p.sides?"checked":""}> Right + left sides <span class="help">${p.sides?"Hold applies to each side.":"Hold applies once per repetition."}</span></label></div>
         </div>
-      </div>
-      <div class="poseFields">
-        <div class="sayField"><label>Say</label><input data-k="say" value="${escapeAttr(p.say||p.name)}"></div>
-        <div><label>Hold sec</label><input data-k="sec" type="number" min="1" max="3600" value="${Math.max(1,Number(p.sec)||30)}"></div>
-        <div><label>Repeats</label><input data-k="reps" type="number" min="1" max="20" value="${Math.max(1,Number(p.reps)||1)}"></div>
-        <div><label>Preview</label><button class="smallBtn full" type="button" data-a="speak">▶ Speak</button></div>
-      </div>
-      <div class="poseOptions">
-        <label class="checkLine"><input data-k="sides" type="checkbox" ${p.sides?"checked":""}> Right + left sides</label>
-        <span class="help">${p.sides?"Hold time applies to each side.":"Hold time applies once per repetition."}${p.note?` • Note: ${escapeAttr(p.note)}`:""}</span>
-      </div>`;
-    row.querySelectorAll("input[data-k]").forEach(inp=>{
-      inp.addEventListener("change",()=>{
-        const k=inp.dataset.k;
-        if(k==="sec") state.poses[i][k]=Math.max(1,Number(inp.value)||1);
-        else if(k==="reps") state.poses[i][k]=Math.max(1,Number(inp.value)||1);
-        else if(k==="sides") state.poses[i][k]=inp.checked;
-        else state.poses[i][k]=inp.value.trim();
-
-        if(k==="name" && pronunciationOverrides[state.poses[i].name]){
-          state.poses[i].say=pronunciationOverrides[state.poses[i].name];
-        }
-
-        // "Say" edits are saved as a global pronunciation override for this asana.
-        // Future presets/library additions will reuse the corrected pronunciation.
-        if(k==="say"){
-          state.poses[i].explicitSay=true;
-          savePronunciationOverride(state.poses[i].name, state.poses[i].say);
-        }
-        saveState(); renderPracticeReady(); renderFlowSequence();
-        if(k==="sides") renderPoses();
-      });
-    });
-    row.querySelectorAll("button[data-a]").forEach(btn=>{
-      btn.addEventListener("click",()=>{
-        const a=btn.dataset.a;
-        if(a==="up" && i>0){ [state.poses[i-1],state.poses[i]]=[state.poses[i],state.poses[i-1]]; }
-        if(a==="down" && i<state.poses.length-1){ [state.poses[i+1],state.poses[i]]=[state.poses[i],state.poses[i+1]]; }
-        if(a==="delete" && state.poses.length>1){ state.poses.splice(i,1); }
-        if(a==="speak"){ ensureAudio(); speak(state.poses[i].say||state.poses[i].name); return; }
-        saveState(); renderPoses(); renderPracticeReady();
-      });
-    });
+        <label>Say (spoken text)</label>
+        <div class="row"><input data-k="say" value="${escapeAttr(p.say||p.name)}"><button class="smallBtn" type="button" data-a="speak">▶ Speak</button></div>
+        ${p.note?`<p class="help">Note: ${escapeAttr(p.note)}</p>`:""}
+        <div class="poseActions">
+          <button type="button" data-a="up">↑ Up</button>
+          <button type="button" data-a="down">↓ Down</button>
+          <button type="button" data-a="insert">+ Insert above</button>
+          <button type="button" data-a="delete" class="danger">Delete</button>
+        </div>
+      </div>`:"");
     host.appendChild(row);
-    addInsertControl(i+1);
   });
 }
+function flashSaved(row){
+  const n=row?.querySelector(".savedNote"); if(!n) return;
+  n.textContent="✓ Saved";
+  clearTimeout(n._t); n._t=setTimeout(()=>{ n.textContent=""; },1200);
+}
+function refreshRowSummary(row,i){
+  const p=state.poses[i];
+  row.querySelector(".poseSummaryName").textContent=p.name;
+  row.querySelector(".poseSummaryMeta").textContent=poseMetaText(p);
+}
+function movePose(i,j){ [state.poses[i],state.poses[j]]=[state.poses[j],state.poses[i]]; expandedPose=j; }
+
+function openLibrary(insertIndex=null){
+  pendingInsertIndex=Number.isInteger(insertIndex)?insertIndex:null;
+  $("librarySearch").value="";
+  renderLibrary();
+  filterLibrary();
+  $("libraryDialog").showModal();
+}
+function filterLibrary(){
+  const q=$("librarySearch").value.trim().toLowerCase();
+  document.querySelectorAll("#libraryList .libraryFamily").forEach(f=>{
+    let any=false;
+    f.querySelectorAll(".libraryPose").forEach(b=>{
+      const show=!q || b.dataset.name.toLowerCase().includes(q);
+      b.classList.toggle("hidden",!show);
+      if(show) any=true;
+    });
+    f.classList.toggle("hidden",!any);
+  });
+}
+
 function renderLibrary(){
   const host=$("libraryList"); host.innerHTML="";
   const inserting=Number.isInteger(pendingInsertIndex);
@@ -1247,7 +1296,7 @@ function renderLibrary(){
     if(inserting){
       status.classList.remove("hidden");
       status.innerHTML=`Insert mode: new pose will become sequence item <strong>${pendingInsertIndex+1}</strong>. <button id="cancelInsertBtn" class="smallBtn" type="button">Cancel</button>`;
-      $("cancelInsertBtn")?.addEventListener("click",()=>{ pendingInsertIndex=null; renderLibrary(); });
+      $("cancelInsertBtn")?.addEventListener("click",()=>$("libraryDialog").close());
     }else{
       status.classList.add("hidden");
       status.innerHTML="";
@@ -1258,17 +1307,23 @@ function renderLibrary(){
     block.innerHTML=`<div class="libraryTitle">${family}</div><div class="libraryGrid"></div>`;
     const grid=block.querySelector(".libraryGrid");
     names.forEach(name=>{
-      const b=document.createElement("button"); b.className="libraryPose"; b.type="button";
+      const b=document.createElement("button"); b.className="libraryPose"; b.type="button"; b.dataset.name=name;
       b.innerHTML=`${name}<small>${inserting ? "+ Insert here" : "+ Add to sequence"}</small>`;
       b.addEventListener("click",()=>{
         const pose=applyPronunciationOverrides([libraryPose(name)])[0];
         if(Number.isInteger(pendingInsertIndex)){
-          state.poses.splice(pendingInsertIndex,0,pose);
-          pendingInsertIndex=null;
+          const at=pendingInsertIndex;
+          state.poses.splice(at,0,pose);
+          expandedPose=at;
+          saveState(); renderPoses(); renderPracticeReady();
+          $("libraryDialog").close();
         }else{
           state.poses.push(pose);
+          saveState(); renderPoses(); renderPracticeReady();
+          const small=b.querySelector("small");
+          small.textContent="✓ Added";
+          setTimeout(()=>{ small.textContent="+ Add to sequence"; },1200);
         }
-        saveState(); renderPoses(); renderPracticeReady(); renderLibrary(); renderFlowSequence();
       });
       grid.appendChild(b);
     });
@@ -1556,6 +1611,17 @@ function finishPractice(){
   started=false; currentIndex=0; stageIndex=0; stagePlan=[]; releaseWakeLock();
 }
 
+function openTextDialog(){
+  sequenceLineResolutions.clear();
+  $("sequenceTextInput").value=sequenceToText();
+  const st=$("sequenceTextStatus");
+  st.classList.remove("ok","error");
+  st.textContent="Edit the text, then press Apply.";
+  $("sequenceResolutionList").innerHTML="";
+  $("replaceSequenceTextBtn").disabled=false;
+  $("textDialog").showModal();
+}
+
 /* ---------- Events ---------- */
 /* ---------- Leave-practice confirmation ---------- */
 let leaveAction = null;
@@ -1592,42 +1658,89 @@ $("flowTabBtn")?.addEventListener("click",()=>setSetupTab("flow",{scrollTop:true
 $("settingsTabBtn")?.addEventListener("click",()=>setSetupTab("settings",{scrollTop:true}));
 $("loadFlowBtn")?.addEventListener("click",()=>$("sequenceTextFile")?.click());
 $("exportFlowBtn")?.addEventListener("click",exportSequenceAsText);
-$("editFlowTextBtn")?.addEventListener("click",()=>{
-  $("textSequenceCard")?.classList.remove("hidden");
-  $("sequenceEditorCard")?.classList.add("hidden");
-  $("sequenceTextInput").value=sequenceToText();
-  sequenceLineResolutions.clear();
-  validateSequenceText();
-  $("textSequenceCard")?.scrollIntoView({behavior:"smooth",block:"start"});
-  $("sequenceTextInput")?.focus({preventScroll:true});
-});
-$("addFromLibraryBtn")?.addEventListener("click",()=>{
-  $("sequenceEditorCard")?.classList.add("hidden");
-  $("libraryCard")?.scrollIntoView({behavior:"smooth",block:"start"});
-});
+$("editFlowTextBtn").addEventListener("click",openTextDialog);
+$("textCloseBtn").addEventListener("click",()=>$("textDialog").close());
+$("addFromLibraryBtn").addEventListener("click",()=>openLibrary(null));
+$("libraryCloseBtn").addEventListener("click",()=>$("libraryDialog").close());
+$("libraryDialog").addEventListener("close",()=>{ pendingInsertIndex=null; });
+$("librarySearch").addEventListener("input",filterLibrary);
 $("speechRate").addEventListener("input",e=>{state.rate=Number(e.target.value);$("speechRateText").textContent=state.rate.toFixed(2)+"×";saveState()});
 $("speechPitch").addEventListener("input",e=>{state.pitch=Number(e.target.value);$("speechPitchText").textContent=state.pitch.toFixed(2);saveState()});
 $("voiceVolume").addEventListener("input",e=>{state.voiceVolume=Number(e.target.value);$("voiceVolumeText").textContent=Math.round(state.voiceVolume*100)+"%";saveState()});
 $("bellVolume").addEventListener("input",e=>{state.bellVolume=Number(e.target.value);$("bellVolumeText").textContent=Math.round(state.bellVolume*100)+"%";saveState()});
-$("announceDelay").addEventListener("input",e=>{state.announceDelay=Number(e.target.value);$("announceDelayText").textContent=state.announceDelay.toFixed(1)+" sec";saveState()});
+$("announceDelay").addEventListener("input",e=>{state.announceDelay=Number(e.target.value);$("announceDelayText").textContent=state.announceDelay.toFixed(1)+" sec";saveState();updateFlowSummary()});
 $("endWarningSeconds").addEventListener("change",e=>{state.endWarningSeconds=Math.max(0,Number(e.target.value)||5);saveState()});
 $("bellSelect").addEventListener("change",e=>{state.bell=e.target.value;saveState()});
 $("voiceSelect").addEventListener("change",e=>{state.voiceURI=e.target.value;saveState()});
 $("voicePreviewBtn").addEventListener("click",()=>{ensureAudio();speak("Oo tee tah, tree koh nah sah nah")});
 $("bellPreviewBtn").addEventListener("click",()=>playBell());
-$("addPoseBtn").addEventListener("click",()=>{state.poses.push({name:"New pose",say:"New pose",sec:30,reps:1,sides:false});saveState();renderPoses();$("sequenceEditorCard")?.classList.remove("hidden");$("sequenceEditorCard")?.scrollIntoView({behavior:"smooth",block:"start"});});
+$("addPoseBtn").addEventListener("click",()=>{
+  state.poses.push({name:"New pose",say:"New pose",sec:30,reps:1,sides:false});
+  expandedPose=state.poses.length-1;
+  saveState(); renderPoses(); renderPracticeReady();
+  const row=$("poseList").children[expandedPose];
+  row?.scrollIntoView({block:"nearest",behavior:"smooth"});
+  const nameInput=row?.querySelector("input[data-k='name']");
+  nameInput?.focus(); nameInput?.select();
+});
+$("poseList").addEventListener("click",e=>{
+  const btn=e.target.closest("button[data-a]"); if(!btn) return;
+  const row=btn.closest(".poseRow"); const i=Number(row.dataset.i); const a=btn.dataset.a;
+  if(a==="speak"){ ensureAudio(); speak(state.poses[i].say||state.poses[i].name); return; }
+  if(a==="insert"){ openLibrary(i); return; }
+  if(a==="toggle"){ expandedPose=(expandedPose===i)?-1:i; }
+  else if(a==="up" && i>0){ movePose(i,i-1); saveState(); }
+  else if(a==="down" && i<state.poses.length-1){ movePose(i,i+1); saveState(); }
+  else if(a==="delete"){
+    if(state.poses.length<=1) return;
+    state.poses.splice(i,1); expandedPose=-1; saveState(); renderPoses(); renderPracticeReady(); return;
+  }else return;
+  renderPoses(); renderPracticeReady();
+  if(expandedPose>=0) $("poseList").children[expandedPose]?.scrollIntoView({block:"nearest",behavior:"smooth"});
+});
+$("poseList").addEventListener("input",e=>{
+  const inp=e.target.closest("input[data-k]"); if(!inp) return;
+  const k=inp.dataset.k; if(k!=="sec" && k!=="reps") return;
+  const row=inp.closest(".poseRow"), i=Number(row.dataset.i);
+  const n=Math.floor(Number(inp.value));
+  if(!Number.isFinite(n) || n<1) return;
+  state.poses[i][k]=Math.min(k==="sec"?3600:20,n);
+  saveState(); refreshRowSummary(row,i); updateFlowSummary(); renderPracticeReady(); flashSaved(row);
+});
+$("poseList").addEventListener("change",e=>{
+  const inp=e.target.closest("input[data-k]"); if(!inp) return;
+  const row=inp.closest(".poseRow"), i=Number(row.dataset.i), k=inp.dataset.k, p=state.poses[i];
+  if(k==="sec" || k==="reps"){
+    const max=k==="sec"?3600:20;
+    const n=Math.min(max,Math.max(1,Math.floor(Number(inp.value))||1));
+    inp.value=String(n); p[k]=n;
+  }else if(k==="sides"){
+    p.sides=inp.checked;
+    inp.closest(".sidesToggle").querySelector(".help").textContent=p.sides?"Hold applies to each side.":"Hold applies once per repetition.";
+  }else if(k==="name"){
+    const v=inp.value.trim();
+    if(!v){ inp.value=p.name; return; }
+    p.name=v;
+    if(pronunciationOverrides[v]) p.say=pronunciationOverrides[v];
+    saveState(); renderPoses(); renderPracticeReady(); flashSaved($("poseList").children[i]); return;
+  }else if(k==="say"){
+    p.say=inp.value.trim()||p.name;
+    p.explicitSay=true;
+    savePronunciationOverride(p.name,p.say);
+  }
+  saveState(); refreshRowSummary(row,i); updateFlowSummary(); renderPracticeReady(); flashSaved(row);
+});
+
 $("exportPronBtn")?.addEventListener("click",exportPronunciations);
 $("importPronBtn")?.addEventListener("click",()=>$("importPronFile")?.click());
 $("importPronFile")?.addEventListener("change",e=>{
   importPronunciationsFile(e.target.files?.[0]);
   e.target.value="";
 });
-$("loadSequenceTextBtn")?.addEventListener("click",()=>$("sequenceTextFile")?.click());
 $("sequenceTextFile")?.addEventListener("change",e=>{
   loadSequenceTextFile(e.target.files?.[0]);
   e.target.value="";
 });
-$("exportSequenceTextBtn")?.addEventListener("click",exportSequenceAsText);
 $("validateSequenceTextBtn")?.addEventListener("click",validateSequenceText);
 $("replaceSequenceTextBtn")?.addEventListener("click",replaceSequenceFromText);
 $("sequenceTextInput")?.addEventListener("input",()=>{
