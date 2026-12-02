@@ -52,6 +52,14 @@ button{cursor:pointer}
 .controls .primary{background:var(--accent);color:#18130d;border-color:transparent}
 .stopRow{display:flex;justify-content:center}
 #stopBtn{border:0;background:transparent;color:#a7aeb8;padding:8px 20px}
+.leaveDialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:20px;width:min(92vw,380px)}
+.leaveDialog::backdrop{background:rgba(0,0,0,.65)}
+.leaveDialog h2{font-family:Georgia,"Times New Roman",serif;font-size:22px;margin:0 0 8px}
+.leaveActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.leaveActions button{min-height:48px}
+.dangerBtn{border:1px solid var(--danger);background:transparent;color:var(--danger);font-weight:800;border-radius:13px;padding:12px 18px}
+.iconBtn{min-height:44px;min-width:44px}
+#stopBtn{min-height:44px}
 
 /* SETUP SCREEN */
 #setupView{min-height:100vh;padding:20px 16px 50px;background:var(--bg)}
@@ -166,6 +174,15 @@ button:disabled{opacity:.45;cursor:not-allowed}
   </div>
   <div class="stopRow"><button id="stopBtn">Stop</button></div>
 </section>
+
+<dialog id="leaveDialog" class="leaveDialog" aria-labelledby="leaveTitle">
+  <h2 id="leaveTitle">End this practice?</h2>
+  <p id="leaveText" class="help">Your place in the sequence will be lost.</p>
+  <div class="leaveActions">
+    <button id="leaveCancel" class="accentBtn" type="button">Keep going</button>
+    <button id="leaveConfirm" class="dangerBtn" type="button">End practice</button>
+  </div>
+</dialog>
 
 <section id="setupView">
   <div class="wrap">
@@ -1485,6 +1502,37 @@ function finishPractice(){
 }
 
 /* ---------- Events ---------- */
+/* ---------- Leave-practice confirmation ---------- */
+let leaveAction = null;
+let resumeAfterLeave = false;
+
+function askLeave(title, text, confirmLabel, action){
+  if(!started){ action(); return; }
+  leaveAction = action;
+  // Pause the hold timer or the get-ready countdown while the dialog is open.
+  resumeAfterLeave = (running && !paused) || (inPreStart && !preStartPaused);
+  if(resumeAfterLeave) togglePause();
+  $("leaveTitle").textContent = title;
+  $("leaveText").textContent = text;
+  $("leaveConfirm").textContent = confirmLabel;
+  $("leaveDialog").showModal();
+}
+
+$("leaveCancel").addEventListener("click", ()=>{
+  $("leaveDialog").close();
+  leaveAction = null;
+  if(resumeAfterLeave){ resumeAfterLeave = false; togglePause(); }
+});
+
+$("leaveConfirm").addEventListener("click", ()=>{
+  $("leaveDialog").close();
+  const act = leaveAction; leaveAction = null; resumeAfterLeave = false;
+  if(act) act();
+});
+
+// Esc / Android back gesture = "Keep going"
+$("leaveDialog").addEventListener("cancel", e=>{ e.preventDefault(); $("leaveCancel").click(); });
+
 $("flowTabBtn")?.addEventListener("click",()=>setSetupTab("flow",{scrollTop:true}));
 $("settingsTabBtn")?.addEventListener("click",()=>setSetupTab("settings",{scrollTop:true}));
 $("loadFlowBtn")?.addEventListener("click",()=>$("sequenceTextFile")?.click());
@@ -1543,13 +1591,21 @@ $("resetBtn").addEventListener("click",()=>{
   }
 });
 $("beginBtn").addEventListener("click",()=>{saveState();openPractice()});
-$("setupBtnPractice").addEventListener("click",()=>openSetup("flow"));
+$("setupBtnPractice").addEventListener("click",()=>
+  askLeave("Leave practice?",
+           "The timer will stop and you'll lose your place in this sequence.",
+           "Leave",
+           ()=>{ stopTimer(true); openSetup("flow"); }));
 $("startPauseBtn").addEventListener("click",()=>{ if(!started) beginPractice(); else togglePause(); });
 $("clockFace").addEventListener("click",()=>{ if(!started) beginPractice(); else togglePause(); });
 $("clockFace").addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); if(!started) beginPractice(); else togglePause(); } });
 $("backBtn").addEventListener("click",()=>jumpPose(-1));
 $("skipBtn").addEventListener("click",()=>jumpPose(1));
-$("stopBtn").addEventListener("click",()=>stopTimer(true));
+$("stopBtn").addEventListener("click",()=>
+  askLeave("End this practice?",
+           "Your place in the sequence will be lost.",
+           "End practice",
+           ()=>stopTimer(true)));
 
 
 /* ---------- PWA install + offline ---------- */
