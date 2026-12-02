@@ -159,6 +159,10 @@ input[type="number"]{min-height:44px}
 .flowActions{margin:8px 0 12px}
 .poseRow{background:var(--panel2);border:1px solid var(--line);border-radius:14px;margin:7px 0;overflow:hidden;padding:0}
 .poseRow.open{border-color:var(--accent)}
+.poseRow.dragging{opacity:.72;border-color:var(--accent);box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.poseRowHead{display:grid;grid-template-columns:44px 1fr;align-items:stretch}
+.dragHandle{display:flex;align-items:center;justify-content:center;min-width:44px;border:0;border-right:1px solid var(--line);background:transparent;color:var(--muted);font-size:22px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.dragHandle:active{cursor:grabbing;color:var(--accent2)}
 .poseSummary{display:grid;grid-template-columns:34px 1fr 22px;align-items:center;gap:6px;width:100%;min-height:54px;padding:8px 12px 8px 8px;background:transparent;border:0;color:var(--text);text-align:left}
 .poseSummaryName{display:block;font-family:Georgia,"Times New Roman",serif;font-size:17px;line-height:1.2}
 .poseSummaryMeta{display:block;font-size:12px;color:var(--muted);margin-top:3px}
@@ -1223,11 +1227,14 @@ function renderPoses(){
     row.className="poseRow"+(open?" open":"");
     row.dataset.i=String(i);
     row.innerHTML=`
-      <button type="button" class="poseSummary" data-a="toggle" aria-expanded="${open}">
-        <span class="poseIndex">${i+1}</span>
-        <span><span class="poseSummaryName">${escapeAttr(p.name)}</span><span class="poseSummaryMeta">${escapeAttr(poseMetaText(p))}</span></span>
-        <span class="poseChevron" aria-hidden="true">${open?"▴":"▾"}</span>
-      </button>`+(open?`
+      <div class="poseRowHead">
+        <button type="button" class="dragHandle" aria-label="Drag to reorder ${escapeAttr(p.name)}" title="Drag to reorder">⋮⋮</button>
+        <button type="button" class="poseSummary" data-a="toggle" aria-expanded="${open}">
+          <span class="poseIndex">${i+1}</span>
+          <span><span class="poseSummaryName">${escapeAttr(p.name)}</span><span class="poseSummaryMeta">${escapeAttr(poseMetaText(p))}</span></span>
+          <span class="poseChevron" aria-hidden="true">${open?"▴":"▾"}</span>
+        </button>
+      </div>`+(open?`
       <div class="poseBody">
         <div class="savedNote" aria-live="polite"></div>
         <label>Pose name</label>
@@ -1261,6 +1268,38 @@ function refreshRowSummary(row,i){
   row.querySelector(".poseSummaryMeta").textContent=poseMetaText(p);
 }
 function movePose(i,j){ [state.poses[i],state.poses[j]]=[state.poses[j],state.poses[i]]; expandedPose=j; }
+function movePoseTo(i,j){
+  if(i===j || i<0 || j<0 || i>=state.poses.length || j>=state.poses.length) return;
+  const [pose]=state.poses.splice(i,1);
+  state.poses.splice(j,0,pose);
+  if(expandedPose===i) expandedPose=j;
+  else if(i<expandedPose && j>=expandedPose) expandedPose--;
+  else if(i>expandedPose && j<=expandedPose) expandedPose++;
+}
+let dragPose=null;
+function finishPoseDrag(){
+  if(!dragPose) return;
+  const {row,startIndex,pointerId}=dragPose;
+  try{ row.releasePointerCapture(pointerId); }catch(_){}
+  row.classList.remove("dragging");
+  const rows=[...$("poseList").children];
+  const newIndex=rows.indexOf(row);
+  dragPose=null;
+  if(newIndex<0 || newIndex===startIndex){ renderPoses(); return; }
+  movePoseTo(startIndex,newIndex);
+  saveState();
+  renderPoses();
+  renderPracticeReady();
+}
+function handlePoseDragMove(e){
+  if(!dragPose || e.pointerId!==dragPose.pointerId) return;
+  e.preventDefault();
+  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest(".poseRow");
+  if(!target || target===dragPose.row || target.parentElement!==$("poseList")) return;
+  const rect=target.getBoundingClientRect();
+  if(e.clientY < rect.top + rect.height/2) target.before(dragPose.row);
+  else target.after(dragPose.row);
+}
 
 function openLibrary(insertIndex=null){
   pendingInsertIndex=Number.isInteger(insertIndex)?insertIndex:null;
@@ -1683,6 +1722,21 @@ $("addPoseBtn").addEventListener("click",()=>{
   const nameInput=row?.querySelector("input[data-k='name']");
   nameInput?.focus(); nameInput?.select();
 });
+$("poseList").addEventListener("pointerdown",e=>{
+  const handle=e.target.closest(".dragHandle"); if(!handle) return;
+  if(e.pointerType==="mouse" && e.button!==0) return;
+  const row=handle.closest(".poseRow");
+  const startIndex=Number(row.dataset.i);
+  if(!Number.isInteger(startIndex)) return;
+  e.preventDefault();
+  dragPose={row,startIndex,pointerId:e.pointerId};
+  row.classList.add("dragging");
+  try{ row.setPointerCapture(e.pointerId); }catch(_){}
+});
+$("poseList").addEventListener("pointermove",handlePoseDragMove);
+$("poseList").addEventListener("pointerup",e=>{ if(dragPose && e.pointerId===dragPose.pointerId) finishPoseDrag(); });
+$("poseList").addEventListener("pointercancel",e=>{ if(dragPose && e.pointerId===dragPose.pointerId) finishPoseDrag(); });
+
 $("poseList").addEventListener("click",e=>{
   const btn=e.target.closest("button[data-a]"); if(!btn) return;
   const row=btn.closest(".poseRow"); const i=Number(row.dataset.i); const a=btn.dataset.a;
