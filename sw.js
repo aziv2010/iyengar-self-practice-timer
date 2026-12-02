@@ -1,4 +1,4 @@
-const CACHE = "iyengar-practice-timer-pwa-v1-4-0";
+const CACHE = "iyengar-practice-timer-pwa-v1-5-0-dev-8";
 const CORE = [
   "./",
   "./index.html",
