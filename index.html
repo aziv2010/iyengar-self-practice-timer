@@ -158,12 +158,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <p class="subtitle">PWA v1.5.0-dev.9 · Build your practice in Flow. Keep app behavior and audio in Settings.</p>
     </div>
     <div class="setupTabs" role="tablist" aria-label="Setup sections">
-      <button id="flowTabBtn" class="setupTab active" type="button" role="tab" aria-selected="true" aria-controls="flowContent">Flow</button>
-      <button id="settingsTabBtn" class="setupTab" type="button" role="tab" aria-selected="false" aria-controls="settingsContent">Settings</button>
+      <button id="flowTabBtn" class="setupTab active" type="button" role="tab" aria-selected="true">Flow</button>
+      <button id="settingsTabBtn" class="setupTab" type="button" role="tab" aria-selected="false">Settings</button>
     </div>
     <div id="flowSummary" class="flowSummary flowOnly"><span><strong id="flowPoseCount">0 poses</strong> in the current flow</span><span>Build → Start</span></div>
 
-    <div class="card settingsOnly">
+    <div class="card settingsOnly hidden">
       <h2>Audio & timing</h2>
       <div class="grid2">
         <div>
@@ -246,7 +246,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <div id="sequenceResolutionList"></div>
     </div>
 
-    <div class="card settingsOnly">
+    <div class="card settingsOnly hidden">
       <h2>Pronunciation corrections</h2>
       <p class="help">Any change you make in a pose's <strong>Say</strong> field is now saved automatically as the preferred pronunciation for that pose. It will be reused when you load presets or add the pose again from the Level 1 library.</p>
       <div class="row">
@@ -273,7 +273,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
       </div>
     </div>
 
-    <div class="card settingsOnly" id="installCard">
+    <div class="card settingsOnly hidden" id="installCard">
       <h2>Install on phone</h2>
       <p class="help">When this page is hosted over HTTPS (for example with GitHub Pages), Chrome can install it as an app on your home screen and the Screen Wake Lock API can operate in the secure context it requires.</p>
       <button id="installBtn" class="installBtn full" type="button">Install app</button>
@@ -282,12 +282,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <p class="updateNote">Build: PWA v1.5.0-dev.9</p>
     </div>
 
-    <div class="warning settingsOnly">
+    <div class="warning settingsOnly hidden">
       During practice the app requests the Screen Wake Lock API and also uses an active-media fallback. For reliable keep-awake behavior on Samsung, install and open this PWA from its HTTPS address rather than opening the HTML as a local file.
     </div>
 
     <div class="footerButtons">
-      <button id="resetBtn" class="smallBtn settingsOnly" type="button">Reset defaults</button>
+      <button id="resetBtn" class="smallBtn settingsOnly hidden" type="button">Reset defaults</button>
       <button id="beginBtn" class="accentBtn flowOnly" type="button">Start practice</button>
     </div>
   </div>
