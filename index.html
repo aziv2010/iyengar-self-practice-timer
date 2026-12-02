@@ -747,7 +747,26 @@ function loadSequenceTextFile(file){
   reader.onload=()=>{
     sequenceLineResolutions.clear();
     $("sequenceTextInput").value=String(reader.result||"");
-    validateSequenceText();
+    const result=validateSequenceText();
+
+    if(result.valid){
+      // "Load flow" is an import action: a valid file immediately becomes
+      // the current sequence, including explicit say= pronunciations.
+      pendingInsertIndex=null;
+      state.poses=result.poses;
+      saveState();
+      renderPoses();
+      renderPracticeReady();
+      renderLibrary();
+      renderFlowSequence();
+      return;
+    }
+
+    // Invalid files never replace the current flow. Reveal the text editor
+    // so the validation errors can be reviewed and corrected.
+    $("textSequenceCard")?.classList.remove("hidden");
+    $("sequenceEditorCard")?.classList.add("hidden");
+    $("textSequenceCard")?.scrollIntoView({behavior:"smooth",block:"start"});
   };
   reader.onerror=()=>alert("Could not read this text file.");
   reader.readAsText(file);
