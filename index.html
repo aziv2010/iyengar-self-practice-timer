@@ -203,7 +203,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <div class="brand">IYENGAR PRACTICE</div>
     <h1>Sequence timer</h1>
     <div class="setupIntro">
-      <p class="subtitle">PWA v1.5.0-dev.10 · Build your practice in Flow. Keep app behavior and audio in Settings.</p>
+      <p class="subtitle">Build your practice in Flow. Keep app behavior and audio in Settings.</p>
     </div>
     <div class="setupTabs" role="tablist" aria-label="Setup sections">
       <button id="flowTabBtn" class="setupTab active" type="button" role="tab" aria-selected="true">Flow</button>
@@ -212,7 +212,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <div id="flowSummary" class="flowSummary flowOnly"><span><strong id="flowPoseCount">0 poses</strong> in the current flow</span><span>FLOW</span></div>
     <div class="flowOnly flowActions">
       <button id="loadFlowBtn" class="smallBtn" type="button">Load flow</button>
-      <button id="exportFlowBtn" class="smallBtn" type="button">Export flow + Say</button>
+      <button id="exportFlowBtn" class="smallBtn" type="button">Export flow</button>
     </div>
 
     <div class="card settingsOnly hidden">
@@ -293,7 +293,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <p class="help">Create a flow in any text editor, then paste it here or load a .txt/.md file. Known poses are matched to the Level 1 library and inherit their saved <strong>Say</strong>, side behavior, and defaults. Any line that does not match the library is still loaded as a temporary custom sequence pose exactly as written; it is <strong>not</strong> added to the library. Known library pose names and reusable Sanskrit words found inside a custom line are replaced with their saved <strong>Say</strong> pronunciation for speech. <code>hold=</code>, <code>reps=</code>, <code>note=</code>, and optional <code>say=</code> can override or add details. Export always includes <code>say=</code> so pronunciation edits travel with the flow file.</p>
       <div class="row hidden">
         <button id="loadSequenceTextBtn" class="smallBtn" type="button">Load text file</button>
-        <button id="exportSequenceTextBtn" class="smallBtn" type="button">Export flow + Say</button>
+        <button id="exportSequenceTextBtn" class="smallBtn" type="button">Export flow</button>
       </div>
       <input id="sequenceTextFile" type="file" accept=".txt,.md,text/plain,text/markdown" class="hidden">
       <label for="sequenceTextInput">Sequence text</label>
@@ -341,7 +341,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <button id="installBtn" class="installBtn full" type="button">Install app</button>
       <button id="refreshAppBtn" class="smallBtn full" type="button" style="margin-top:8px">Refresh app files</button>
       <p id="installStatus" class="help"></p>
-      <p class="updateNote">Build: PWA v1.5.0-dev.9</p>
+      <p class="updateNote">Build: <span id="buildText"></span></p>
     </div>
 
     <div class="warning settingsOnly hidden">
@@ -682,7 +682,7 @@ function parseSequenceText(text){
       if(!option) return;
       const m=option.match(/^([a-zA-Z]+)\s*=\s*(.+)$/);
       if(!m){
-        lineErrors.push(`invalid option "${option}". Use hold=SECONDS, reps=NUMBER, say=TEXT, or note=TEXT.`);
+        lineErrors.push(`invalid option "${option}". Use hold=SECONDS, reps=NUMBER, sides=yes/no, say=TEXT, or note=TEXT.`);
         return;
       }
       const key=m[1].toLowerCase();
@@ -702,8 +702,13 @@ function parseSequenceText(text){
         pose.explicitSay=true;
       }else if(key==="note"){
         pose.note=value;
+      }else if(key==="sides"){
+        const v=value.toLowerCase();
+        if(["yes","true","1","on","both"].includes(v)) pose.sides=true;
+        else if(["no","false","0","off"].includes(v)) pose.sides=false;
+        else lineErrors.push("sides must be yes or no.");
       }else{
-        lineErrors.push(`unknown option "${key}". Supported options are hold, reps, say, and note.`);
+        lineErrors.push(`unknown option "${key}". Supported options are hold, reps, sides, say, and note.`);
       }
     });
     if(lineErrors.length){
@@ -802,11 +807,11 @@ function loadSequenceTextFile(file){
   reader.onerror=()=>alert("Could not read this text file.");
   reader.readAsText(file);
 }
-function exportSequenceAsText(){
+function sequenceToText(){
   const lookup=libraryPoseLookup();
   const lines=[
     "# Iyengar Flow v1",
-    "# Pose Name | hold=SECONDS | reps=NUMBER | say=TEXT | note=TEXT",
+    "# Pose Name | hold=SECONDS | reps=NUMBER | sides=yes/no | say=TEXT | note=TEXT",
     ""
   ];
   state.poses.forEach(p=>{
@@ -816,10 +821,15 @@ function exportSequenceAsText(){
     let line=`${exportName} | hold=${Math.max(1,Number(p.sec)||30)} | say=${say}`;
     const reps=Math.max(1,Number(p.reps)||1);
     if(reps!==1) line+=` | reps=${reps}`;
+    const lib=canonical ? libraryPose(canonical) : null;
+    if(!!p.sides !== !!lib?.sides) line+=` | sides=${p.sides?"yes":"no"}`;
     if(p.note) line+=` | note=${String(p.note).replace(/\r?\n/g," ").trim()}`;
     lines.push(line);
   });
-  const blob=new Blob([lines.join("\n")+"\n"],{type:"text/plain;charset=utf-8"});
+  return lines.join("\n")+"\n";
+}
+function exportSequenceAsText(){
+  const blob=new Blob([sequenceToText()],{type:"text/plain;charset=utf-8"});
   const url=URL.createObjectURL(blob);
   const a=document.createElement("a");
   a.href=url;
@@ -829,7 +839,6 @@ function exportSequenceAsText(){
   a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-
 let state;
 let voices = [];
 let audioCtx = null;
@@ -1737,6 +1746,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   });
 }
 
+$("buildText").textContent=APP_BUILD;
 syncControls(); renderPoses(); renderLibrary(); loadVoices(); setSetupTab("flow");
 })();
 </script>
